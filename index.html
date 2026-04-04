@@ -1,0 +1,1575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Drone ML Simulation</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: white;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            font-size: 28px;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 20px;
+            align-items: start;
+        }
+        
+        .left-panel {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        
+        button {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            background: linear-gradient(45deg, #ff6b6b, #ee5a52);
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            font-size: 12px;
+        }
+        
+        button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+        
+        button:disabled {
+            background: #666;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .running {
+            background: linear-gradient(45deg, #4ecdc4, #44a08d) !important;
+        }
+        
+        .simulation-area {
+            border: 2px solid #fff;
+            border-radius: 12px;
+            background: #000;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+        }
+        
+        canvas {
+            display: block;
+            border-radius: 10px;
+        }
+        
+        .right-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .stats-panel {
+            background: rgba(255,255,255,0.1);
+            padding: 15px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 8px 0;
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .stat-value {
+            font-weight: bold;
+            color: #4ecdc4;
+        }
+        
+        .reward-display {
+            font-size: 24px;
+            text-align: center;
+            margin: 10px 0;
+            padding: 10px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+            border: 2px solid;
+            transition: all 0.3s ease;
+        }
+        
+        .reward-positive {
+            border-color: #4ecdc4;
+            color: #4ecdc4;
+        }
+        
+        .reward-negative {
+            border-color: #ff6b6b;
+            color: #ff6b6b;
+        }
+        
+        .reward-neutral {
+            border-color: #ffa726;
+            color: #ffa726;
+        }
+        
+        .algorithm-panel {
+            background: rgba(0,0,0,0.4);
+            padding: 15px;
+            border-radius: 10px;
+        }
+        
+        .algorithm-panel h3 {
+            margin-top: 0;
+            color: #4ecdc4;
+        }
+        
+        select, input[type="range"] {
+            width: 100%;
+            padding: 6px;
+            border: none;
+            border-radius: 4px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            margin: 5px 0;
+        }
+        
+        select option {
+            background: #333;
+            color: white;
+        }
+        
+        .parameter-control {
+            margin: 10px 0;
+        }
+        
+        .parameter-control label {
+            display: block;
+            font-size: 12px;
+            margin-bottom: 3px;
+        }
+        
+        .legend {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin: 10px 0;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+        }
+        
+        .legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            border: 1px solid white;
+        }
+        
+        .points-popup {
+            position: absolute;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 14px;
+            pointer-events: none;
+            z-index: 100;
+            transition: all 0.5s ease;
+        }
+        
+        .learning-progress {
+            height: 6px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 3px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+        
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #4ecdc4, #44a08d);
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+
+        @media (max-width: 1000px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            .right-panel {
+                order: -1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚁 Advanced Drone Machine Learning Simulation</h1>
+        
+        <div class="main-content">
+            <div class="left-panel">
+                <div class="controls">
+                    <button id="startBtn">▶️ Start Training</button>
+                    <button id="pauseBtn" disabled>⏸️ Pause</button>
+                    <button id="resetBtn">🔄 Reset</button>
+                    <button id="addObstacleBtn">➕ Add Obstacle</button>
+                    <button id="moveTargetBtn">🎯 Move Target</button>
+                    <button id="smartObstacleBtn">🧱 Smart Obstacles</button>
+                </div>
+                
+                <div class="simulation-area">
+                    <canvas id="canvas" width="800" height="600"></canvas>
+                </div>
+                
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #4ecdc4;"></div>
+                        <span>Drone</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #ff6b6b;"></div>
+                        <span>Target 🎯</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #666;"></div>
+                        <span>Obstacles</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: rgba(255,255,0,0.4);"></div>
+                        <span>Flight Path</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: rgba(0,255,0,0.3);"></div>
+                        <span>Q-Values</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: rgba(255,0,255,0.3);"></div>
+                        <span>High Value Areas</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="right-panel">
+                <div class="stats-panel">
+                    <h3 style="margin-top: 0; text-align: center;">📊 Training Statistics</h3>
+                    
+                    <div class="reward-display reward-neutral" id="currentRewardDisplay">
+                        Reward: <span id="currentReward">0</span>
+                    </div>
+                    
+                    <div class="stat-row">
+                        <span>Episode:</span>
+                        <span class="stat-value" id="episode">0</span>
+                    </div>
+                    
+                    <div class="stat-row">
+                        <span>Success Rate:</span>
+                        <span class="stat-value" id="successRate">0%</span>
+                    </div>
+                    
+                    <div class="stat-row">
+                        <span>Current Steps:</span>
+                        <span class="stat-value" id="currentSteps">0</span>
+                    </div>
+                    
+                    <div class="stat-row">
+                        <span>Best Performance:</span>
+                        <span class="stat-value" id="bestSteps">∞</span>
+                    </div>
+                    
+                    <div class="stat-row">
+                        <span>Avg Reward/Episode:</span>
+                        <span class="stat-value" id="avgReward">0</span>
+                    </div>
+                    
+                    <div class="stat-row">
+                        <span>Exploration Rate:</span>
+                        <span class="stat-value" id="explorationRate">100%</span>
+                    </div>
+                    
+                    <div class="learning-progress">
+                        <div class="progress-bar" id="progressBar" style="width: 0%"></div>
+                    </div>
+                    <div style="text-align: center; font-size: 12px;">Learning Progress</div>
+                </div>
+                
+                <div class="algorithm-panel">
+                    <h3>🧠 Learning Algorithm</h3>
+                    <select id="algorithmSelect">
+                        <option value="qlearning">Q-Learning (Off-policy)</option>
+                        <option value="sarsa">SARSA (On-policy)</option>
+                        <option value="doubleq">Double Q-Learning</option>
+                        <option value="expectedsarsa">Expected SARSA</option>
+                        <option value="montecarlo">Monte Carlo</option>
+                        <option value="actorcritic">Actor-Critic</option>
+                    </select>
+                    
+                    <div class="parameter-control">
+                        <label>Learning Rate: <span id="lrValue">0.1</span></label>
+                        <input type="range" id="learningRate" min="0.01" max="0.5" step="0.01" value="0.1">
+                    </div>
+                    
+                    <div class="parameter-control">
+                        <label>Discount Factor: <span id="discountValue">0.9</span></label>
+                        <input type="range" id="discountFactor" min="0.1" max="0.99" step="0.01" value="0.9">
+                    </div>
+                    
+                    <div class="parameter-control">
+                        <label>Training Speed: <span id="speedValue">5</span></label>
+                        <input type="range" id="speedSlider" min="1" max="10" value="5">
+                    </div>
+                    
+                    <div style="margin-top: 15px; font-size: 12px;">
+                        <strong>Current Strategy:</strong>
+                        <div id="strategyText">Random Exploration</div>
+                    </div>
+                </div>
+                
+                <div class="algorithm-panel">
+                    <h3>🎯 Environment Controls</h3>
+                    <button onclick="drone.addMovingTarget()" style="width: 100%; margin: 5px 0;">Moving Target Mode</button>
+                    <button onclick="drone.addWindEffect()" style="width: 100%; margin: 5px 0;">Add Wind Effect</button>
+                    <button onclick="drone.createMaze()" style="width: 100%; margin: 5px 0;">Generate Maze</button>
+                    <button onclick="drone.toggleQValueVisualization()" style="width: 100%; margin: 5px 0;">Toggle Q-Values</button>
+                </div>
+            </div>
+        </div>
+        
+        <div style="margin-top: 20px; background: rgba(0,0,0,0.3); padding: 15px; border-radius: 10px;">
+            <p id="statusText"><strong>Status:</strong> Ready to start training! Click Start to watch the drone learn.</p>
+            <p><strong>Instructions:</strong> Click on grid cells to add/remove obstacles. Watch how different algorithms adapt to environmental changes!</p>
+        </div>
+    </div>
+
+    <script>
+        class AdvancedDroneRL {
+            constructor() {
+                this.canvas = document.getElementById('canvas');
+                this.ctx = this.canvas.getContext('2d');
+                
+                // Grid settings
+                this.gridSize = 25;
+                this.cellSize = this.canvas.width / this.gridSize;
+                
+                // Learning algorithms
+                this.qTable = new Map();
+                this.qTable2 = new Map(); // For double Q-learning
+                this.valueTable = new Map(); // For actor-critic
+                this.policyTable = new Map();
+                this.eligibilityTraces = new Map();
+                
+                // Algorithm parameters
+                this.algorithm = 'qlearning';
+                this.learningRate = 0.1;
+                this.discountFactor = 0.9;
+                this.explorationRate = 1.0;
+                this.minExploration = 0.01;
+                this.explorationDecay = 0.995;
+                this.lambda = 0.9; // For eligibility traces
+                
+                // Environment state
+                this.initializeEnvironment();
+                
+                // Training statistics
+                this.episode = 0;
+                this.successes = 0;
+                this.currentSteps = 0;
+                this.bestSteps = Infinity;
+                this.totalReward = 0;
+                this.episodeReward = 0;
+                this.rewardHistory = [];
+                
+                // Visual elements
+                this.trail = [];
+                this.maxTrailLength = 30;
+                this.pointsPopups = [];
+                this.showQValues = false;
+                
+                // Advanced features
+                this.movingTarget = false;
+                this.windEffect = false;
+                this.windDirection = {x: 0, y: 0};
+                
+                // Animation
+                this.isRunning = false;
+                this.lastTime = 0;
+                this.speed = 5;
+                this.frameCount = 0;
+                
+                this.setupEventListeners();
+                this.updateUI();
+                this.draw();
+            }
+            
+            initializeEnvironment() {
+                // Drone position
+                this.droneX = 2;
+                this.droneY = 2;
+                this.startX = 2;
+                this.startY = 2;
+                
+                // Target position - Make sure it's visible!
+                this.targetX = this.gridSize - 3;
+                this.targetY = this.gridSize - 3;
+                this.originalTargetX = this.targetX;
+                this.originalTargetY = this.targetY;
+                
+                // Create obstacles
+                this.obstacles = new Set();
+                this.createBorders();
+                this.createRandomObstacles();
+                
+                // Reset episode state
+                this.currentSteps = 0;
+                this.episodeReward = 0;
+                this.trail = [{x: this.droneX, y: this.droneY}];
+                this.pointsPopups = [];
+            }
+            
+            createBorders() {
+                for (let i = 0; i < this.gridSize; i++) {
+                    this.obstacles.add(`${i},0`);
+                    this.obstacles.add(`${i},${this.gridSize-1}`);
+                    this.obstacles.add(`0,${i}`);
+                    this.obstacles.add(`${this.gridSize-1},${i}`);
+                }
+            }
+            
+            createRandomObstacles() {
+                const numObstacles = 20;
+                for (let i = 0; i < numObstacles; i++) {
+                    let x, y;
+                    let attempts = 0;
+                    do {
+                        x = Math.floor(Math.random() * (this.gridSize - 4)) + 2;
+                        y = Math.floor(Math.random() * (this.gridSize - 4)) + 2;
+                        attempts++;
+                    } while ((this.obstacles.has(`${x},${y}`) ||
+                             (x === this.startX && y === this.startY) ||
+                             (x === this.targetX && y === this.targetY) ||
+                             this.isNearStartOrTarget(x, y)) && attempts < 100);
+                    
+                    if (attempts < 100) {
+                        this.obstacles.add(`${x},${y}`);
+                    }
+                }
+            }
+            
+            isNearStartOrTarget(x, y) {
+                const nearStart = Math.abs(x - this.startX) <= 1 && Math.abs(y - this.startY) <= 1;
+                const nearTarget = Math.abs(x - this.targetX) <= 1 && Math.abs(y - this.targetY) <= 1;
+                return nearStart || nearTarget;
+            }
+            
+            createMaze() {
+                this.obstacles.clear();
+                this.createBorders();
+                
+                // Create maze pattern
+                for (let x = 3; x < this.gridSize - 3; x += 4) {
+                    for (let y = 3; y < this.gridSize - 3; y += 2) {
+                        if (!this.isNearStartOrTarget(x, y)) {
+                            this.obstacles.add(`${x},${y}`);
+                            if (Math.random() > 0.5) {
+                                this.obstacles.add(`${x+1},${y}`);
+                            } else {
+                                this.obstacles.add(`${x},${y+1}`);
+                            }
+                        }
+                    }
+                }
+                this.draw();
+            }
+            
+            addMovingTarget() {
+                this.movingTarget = !this.movingTarget;
+                if (this.movingTarget) {
+                    document.getElementById('statusText').innerHTML = '<strong>Status:</strong> Moving target mode activated! Target will relocate periodically.';
+                } else {
+                    this.targetX = this.originalTargetX;
+                    this.targetY = this.originalTargetY;
+                    document.getElementById('statusText').innerHTML = '<strong>Status:</strong> Static target mode.';
+                }
+            }
+            
+            addWindEffect() {
+                this.windEffect = !this.windEffect;
+                if (this.windEffect) {
+                    this.windDirection = {
+                        x: (Math.random() - 0.5) * 0.3,
+                        y: (Math.random() - 0.5) * 0.3
+                    };
+                    document.getElementById('statusText').innerHTML = '<strong>Status:</strong> Wind effect added! Drone movement will be affected by wind.';
+                } else {
+                    document.getElementById('statusText').innerHTML = '<strong>Status:</strong> No wind effect.';
+                }
+            }
+            
+            toggleQValueVisualization() {
+                this.showQValues = !this.showQValues;
+                this.draw();
+            }
+            
+            getState() {
+                const distX = this.targetX - this.droneX;
+                const distY = this.targetY - this.droneY;
+                const distance = Math.abs(distX) + Math.abs(distY);
+                
+                // Obstacle detection in 8 directions
+                const directions = [
+                    {dx: 0, dy: -1}, {dx: 1, dy: -1}, {dx: 1, dy: 0}, {dx: 1, dy: 1},
+                    {dx: 0, dy: 1}, {dx: -1, dy: 1}, {dx: -1, dy: 0}, {dx: -1, dy: -1}
+                ];
+                
+                const obstacles = directions.map(dir => 
+                    this.obstacles.has(`${this.droneX + dir.dx},${this.droneY + dir.dy}`) ? '1' : '0'
+                ).join('');
+                
+                return `${Math.sign(distX)},${Math.sign(distY)},${Math.min(distance, 10)},${obstacles}`;
+            }
+            
+            getActions() {
+                return [
+                    {dx: 0, dy: -1, name: 'up'},
+                    {dx: 1, dy: 0, name: 'right'},
+                    {dx: 0, dy: 1, name: 'down'},
+                    {dx: -1, dy: 0, name: 'left'}
+                ];
+            }
+            
+            selectAction(state) {
+                const actions = this.getActions();
+                
+                if (this.algorithm === 'actorcritic') {
+                    return this.selectActionActorCritic(state);
+                }
+                
+                // Epsilon-greedy for other algorithms
+                if (Math.random() < this.explorationRate) {
+                    return actions[Math.floor(Math.random() * actions.length)];
+                }
+                
+                // Exploitation
+                let bestAction = actions[0];
+                let bestValue = this.getQValue(state, bestAction.name);
+                
+                for (let action of actions) {
+                    const qValue = this.getQValue(state, action.name);
+                    if (qValue > bestValue) {
+                        bestValue = qValue;
+                        bestAction = action;
+                    }
+                }
+                
+                return bestAction;
+            }
+            
+            selectActionActorCritic(state) {
+                const actions = this.getActions();
+                const probabilities = [];
+                let totalExp = 0;
+                
+                // Softmax action selection
+                for (let action of actions) {
+                    const policy = this.getPolicyValue(state, action.name);
+                    const exp = Math.exp(policy);
+                    probabilities.push(exp);
+                    totalExp += exp;
+                }
+                
+                // Normalize probabilities
+                for (let i = 0; i < probabilities.length; i++) {
+                    probabilities[i] /= totalExp;
+                }
+                
+                // Sample action based on probabilities
+                const rand = Math.random();
+                let cumulative = 0;
+                for (let i = 0; i < actions.length; i++) {
+                    cumulative += probabilities[i];
+                    if (rand < cumulative) {
+                        return actions[i];
+                    }
+                }
+                
+                return actions[actions.length - 1];
+            }
+            
+            getQValue(state, action) {
+                const key = `${state}_${action}`;
+                if (this.algorithm === 'doubleq') {
+                    const q1 = this.qTable.get(key) || 0;
+                    const q2 = this.qTable2.get(key) || 0;
+                    return (q1 + q2) / 2;
+                }
+                return this.qTable.get(key) || 0;
+            }
+            
+            setQValue(state, action, value) {
+                const key = `${state}_${action}`;
+                this.qTable.set(key, value);
+            }
+            
+            getPolicyValue(state, action) {
+                const key = `${state}_${action}`;
+                return this.policyTable.get(key) || 0;
+            }
+            
+            setPolicyValue(state, action, value) {
+                const key = `${state}_${action}`;
+                this.policyTable.set(key, value);
+            }
+            
+            getValueFunction(state) {
+                return this.valueTable.get(state) || 0;
+            }
+            
+            setValueFunction(state, value) {
+                this.valueTable.set(state, value);
+            }
+            
+            executeAction(action) {
+                let newX = this.droneX + action.dx;
+                let newY = this.droneY + action.dy;
+                
+                // Apply wind effect
+                if (this.windEffect) {
+                    if (Math.random() < 0.3) { // 30% chance wind affects movement
+                        newX += Math.round(this.windDirection.x);
+                        newY += Math.round(this.windDirection.y);
+                    }
+                }
+                
+                let reward = -1; // Base step penalty
+                let done = false;
+                
+                // Check collision
+                if (this.obstacles.has(`${newX},${newY}`)) {
+                    reward = -50;
+                    this.showPointsPopup(this.droneX, this.droneY, reward);
+                } else {
+                    // Valid move
+                    const oldDistance = Math.abs(this.droneX - this.targetX) + Math.abs(this.droneY - this.targetY);
+                    this.droneX = newX;
+                    this.droneY = newY;
+                    
+                    // Update trail
+                    this.trail.push({x: newX, y: newY});
+                    if (this.trail.length > this.maxTrailLength) {
+                        this.trail.shift();
+                    }
+                    
+                    const newDistance = Math.abs(this.droneX - this.targetX) + Math.abs(this.droneY - this.targetY);
+                    
+                    // Distance-based reward
+                    if (newDistance < oldDistance) {
+                        reward += 10; // Reward for getting closer
+                    } else if (newDistance > oldDistance) {
+                        reward -= 2; // Small penalty for moving away
+                    }
+                    
+                    // Check if reached target
+                    if (this.droneX === this.targetX && this.droneY === this.targetY) {
+                        reward = 100;
+                        done = true;
+                        this.successes++;
+                        this.showPointsPopup(this.droneX, this.droneY, reward);
+                    }
+                }
+                
+                this.currentSteps++;
+                this.episodeReward += reward;
+                
+                if (!done && reward !== -50) {
+                    this.showPointsPopup(this.droneX, this.droneY, reward);
+                }
+                
+                // Episode timeout
+                if (this.currentSteps > 500) {
+                    done = true;
+                    reward -= 20;
+                }
+                
+                return {reward, done, newState: this.getState()};
+            }
+            
+            updateQLearning(state, action, reward, nextState, done) {
+                const currentQ = this.getQValue(state, action.name);
+                let targetQ = reward;
+                
+                if (!done) {
+                    const actions = this.getActions();
+                    let maxNextQ = -Infinity;
+                    for (let nextAction of actions) {
+                        const nextQ = this.getQValue(nextState, nextAction.name);
+                        maxNextQ = Math.max(maxNextQ, nextQ);
+                    }
+                    targetQ = reward + this.discountFactor * maxNextQ;
+                }
+                
+                const newQ = currentQ + this.learningRate * (targetQ - currentQ);
+                this.setQValue(state, action.name, newQ);
+            }
+            
+            updateDoubleQLearning(state, action, reward, nextState, done) {
+                const key = `${state}_${action.name}`;
+                
+                if (Math.random() < 0.5) {
+                    // Update Q1
+                    const currentQ1 = this.qTable.get(key) || 0;
+                    let targetQ = reward;
+                    
+                    if (!done) {
+                        // Use Q1 to select action, Q2 to evaluate
+                        const actions = this.getActions();
+                        let bestAction = actions[0];
+                        let bestQ1 = this.qTable.get(`${nextState}_${bestAction.name}`) || 0;
+                        
+                        for (let nextAction of actions) {
+                            const q1 = this.qTable.get(`${nextState}_${nextAction.name}`) || 0;
+                            if (q1 > bestQ1) {
+                                bestQ1 = q1;
+                                bestAction = nextAction;
+                            }
+                        }
+                        
+                        const q2Value = this.qTable2.get(`${nextState}_${bestAction.name}`) || 0;
+                        targetQ = reward + this.discountFactor * q2Value;
+                    }
+                    
+                    const newQ1 = currentQ1 + this.learningRate * (targetQ - currentQ1);
+                    this.qTable.set(key, newQ1);
+                } else {
+                    // Update Q2
+                    const currentQ2 = this.qTable2.get(key) || 0;
+                    let targetQ = reward;
+                    
+                    if (!done) {
+                        const actions = this.getActions();
+                        let bestAction = actions[0];
+                        let bestQ2 = this.qTable2.get(`${nextState}_${bestAction.name}`) || 0;
+                        
+                        for (let nextAction of actions) {
+                            const q2 = this.qTable2.get(`${nextState}_${nextAction.name}`) || 0;
+                            if (q2 > bestQ2) {
+                                bestQ2 = q2;
+                                bestAction = nextAction;
+                            }
+                        }
+                        
+                        const q1Value = this.qTable.get(`${nextState}_${bestAction.name}`) || 0;
+                        targetQ = reward + this.discountFactor * q1Value;
+                    }
+                    
+                    const newQ2 = currentQ2 + this.learningRate * (targetQ - currentQ2);
+                    this.qTable2.set(key, newQ2);
+                }
+            }
+            
+            updateActorCritic(state, action, reward, nextState, done) {
+                const currentValue = this.getValueFunction(state);
+                const nextValue = done ? 0 : this.getValueFunction(nextState);
+                
+                // TD error
+                const tdError = reward + this.discountFactor * nextValue - currentValue;
+                
+                // Update value function (critic)
+                const newValue = currentValue + this.learningRate * tdError;
+                this.setValueFunction(state, newValue);
+                
+                // Update policy (actor)
+                const currentPolicy = this.getPolicyValue(state, action.name);
+                const newPolicy = currentPolicy + this.learningRate * tdError;
+                this.setPolicyValue(state, action.name, newPolicy);
+            }
+            
+            updateMonteCarlo(episodeData) {
+                let G = 0;
+                for (let i = episodeData.length - 1; i >= 0; i--) {
+                    const {state, action, reward} = episodeData[i];
+                    G = this.discountFactor * G + reward;
+                    
+                    const currentQ = this.getQValue(state, action);
+                    const newQ = currentQ + this.learningRate * (G - currentQ);
+                    this.setQValue(state, action, newQ);
+                }
+            }
+            
+            showPointsPopup(x, y, points) {
+                const popup = {
+                    x: x * this.cellSize + this.cellSize/2,
+                    y: y * this.cellSize + this.cellSize/2,
+                    points: points,
+                    life: 60,
+                    maxLife: 60
+                };
+                this.pointsPopups.push(popup);
+            }
+            
+            updateMovingTarget() {
+                if (this.movingTarget && this.frameCount % 200 === 0) {
+                    let newX, newY;
+                    let attempts = 0;
+                    do {
+                        newX = Math.floor(Math.random() * (this.gridSize - 4)) + 2;
+                        newY = Math.floor(Math.random() * (this.gridSize - 4)) + 2;
+                        attempts++;
+                    } while ((this.obstacles.has(`${newX},${newY}`) ||
+                             (newX === this.droneX && newY === this.droneY)) && attempts < 50);
+                    
+                    if (attempts < 50) {
+                        this.targetX = newX;
+                        this.targetY = newY;
+                    }
+                }
+            }
+            
+            step() {
+                if (!this.isRunning) return;
+                
+                this.frameCount++;
+                this.updateMovingTarget();
+                
+                const state = this.getState();
+                const action = this.selectAction(state);
+                const result = this.executeAction(action);
+                
+                // Update Q-values based on algorithm
+                switch (this.algorithm) {
+                    case 'qlearning':
+                        this.updateQLearning(state, action, result.reward, result.newState, result.done);
+                        break;
+                    case 'sarsa':
+                        this.updateSARSA(state, action, result.reward, result.newState, result.done);
+                        break;
+                    case 'doubleq':
+                        this.updateDoubleQLearning(state, action, result.reward, result.newState, result.done);
+                        break;
+                    case 'expectedsarsa':
+                        this.updateExpectedSARSA(state, action, result.reward, result.newState, result.done);
+                        break;
+                    case 'actorcritic':
+                        this.updateActorCritic(state, action, result.reward, result.newState, result.done);
+                        break;
+                }
+                
+                if (result.done) {
+                    this.episode++;
+                    this.totalReward += this.episodeReward;
+                    this.rewardHistory.push(this.episodeReward);
+                    
+                    if (this.droneX === this.targetX && this.droneY === this.targetY) {
+                        this.bestSteps = Math.min(this.bestSteps, this.currentSteps);
+                    }
+                    
+                    // Decay exploration
+                    this.explorationRate = Math.max(
+                        this.minExploration,
+                        this.explorationRate * this.explorationDecay
+                    );
+                    
+                    // Reset episode
+                    setTimeout(() => this.resetEpisode(), 300);
+                }
+                
+                this.updateUI();
+            }
+            
+            updateSARSA(state, action, reward, nextState, done) {
+                const currentQ = this.getQValue(state, action.name);
+                let targetQ = reward;
+                
+                if (!done) {
+                    const nextAction = this.selectAction(nextState);
+                    const nextQ = this.getQValue(nextState, nextAction.name);
+                    targetQ = reward + this.discountFactor * nextQ;
+                }
+                
+                const newQ = currentQ + this.learningRate * (targetQ - currentQ);
+                this.setQValue(state, action.name, newQ);
+            }
+            
+            updateExpectedSARSA(state, action, reward, nextState, done) {
+                const currentQ = this.getQValue(state, action.name);
+                let targetQ = reward;
+                
+                if (!done) {
+                    const actions = this.getActions();
+                    let expectedQ = 0;
+                    
+                    for (let nextAction of actions) {
+                        const nextQ = this.getQValue(nextState, nextAction.name);
+                        const prob = this.explorationRate / actions.length + 
+                                   (1 - this.explorationRate) * (this.isGreedyAction(nextState, nextAction.name) ? 1 : 0);
+                        expectedQ += prob * nextQ;
+                    }
+                    
+                    targetQ = reward + this.discountFactor * expectedQ;
+                }
+                
+                const newQ = currentQ + this.learningRate * (targetQ - currentQ);
+                this.setQValue(state, action.name, newQ);
+            }
+            
+            isGreedyAction(state, actionName) {
+                const actions = this.getActions();
+                let bestValue = -Infinity;
+                let bestAction = null;
+                
+                for (let action of actions) {
+                    const qValue = this.getQValue(state, action.name);
+                    if (qValue > bestValue) {
+                        bestValue = qValue;
+                        bestAction = action.name;
+                    }
+                }
+                
+                return actionName === bestAction;
+            }
+            
+            resetEpisode() {
+                this.droneX = this.startX;
+                this.droneY = this.startY;
+                this.currentSteps = 0;
+                this.episodeReward = 0;
+                this.trail = [{x: this.droneX, y: this.droneY}];
+            }
+            
+            draw() {
+                // Clear canvas
+                this.ctx.fillStyle = '#0a0a0a';
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                
+                // Draw Q-value visualization
+                if (this.showQValues) {
+                    this.drawQValues();
+                }
+                
+                // Draw grid
+                this.ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+                this.ctx.lineWidth = 0.5;
+                for (let i = 0; i <= this.gridSize; i++) {
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(i * this.cellSize, 0);
+                    this.ctx.lineTo(i * this.cellSize, this.canvas.height);
+                    this.ctx.stroke();
+                    
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(0, i * this.cellSize);
+                    this.ctx.lineTo(this.canvas.width, i * this.cellSize);
+                    this.ctx.stroke();
+                }
+                
+                // Draw trail with fading effect
+                for (let i = 0; i < this.trail.length - 1; i++) {
+                    const alpha = (i + 1) / this.trail.length * 0.6;
+                    this.ctx.strokeStyle = `rgba(255, 255, 0, ${alpha})`;
+                    this.ctx.lineWidth = 3;
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(
+                        this.trail[i].x * this.cellSize + this.cellSize/2,
+                        this.trail[i].y * this.cellSize + this.cellSize/2
+                    );
+                    this.ctx.lineTo(
+                        this.trail[i+1].x * this.cellSize + this.cellSize/2,
+                        this.trail[i+1].y * this.cellSize + this.cellSize/2
+                    );
+                    this.ctx.stroke();
+                }
+                
+                // Draw obstacles with 3D effect
+                for (let obsKey of this.obstacles) {
+                    const [x, y] = obsKey.split(',').map(Number);
+                    
+                    // Shadow
+                    this.ctx.fillStyle = '#333';
+                    this.ctx.fillRect(x * this.cellSize + 2, y * this.cellSize + 2, this.cellSize - 2, this.cellSize - 2);
+                    
+                    // Main obstacle
+                    this.ctx.fillStyle = '#666';
+                    this.ctx.fillRect(x * this.cellSize, y * this.cellSize, this.cellSize - 2, this.cellSize - 2);
+                    
+                    // Highlight
+                    this.ctx.fillStyle = '#888';
+                    this.ctx.fillRect(x * this.cellSize, y * this.cellSize, this.cellSize - 2, 3);
+                    this.ctx.fillRect(x * this.cellSize, y * this.cellSize, 3, this.cellSize - 2);
+                }
+                
+                // Draw target with enhanced animation
+                const time = Date.now() * 0.005;
+                const pulse = 0.6 + 0.4 * Math.sin(time);
+                const rotate = time * 0.5;
+                
+                const targetCenterX = this.targetX * this.cellSize + this.cellSize/2;
+                const targetCenterY = this.targetY * this.cellSize + this.cellSize/2;
+                
+                // Target glow
+                const gradient = this.ctx.createRadialGradient(
+                    targetCenterX, targetCenterY, 0,
+                    targetCenterX, targetCenterY, this.cellSize
+                );
+                gradient.addColorStop(0, `rgba(255, 107, 107, ${pulse * 0.8})`);
+                gradient.addColorStop(1, 'rgba(255, 107, 107, 0)');
+                this.ctx.fillStyle = gradient;
+                this.ctx.fillRect(
+                    this.targetX * this.cellSize - this.cellSize/2,
+                    this.targetY * this.cellSize - this.cellSize/2,
+                    this.cellSize * 2,
+                    this.cellSize * 2
+                );
+                
+                // Target body
+                this.ctx.save();
+                this.ctx.translate(targetCenterX, targetCenterY);
+                this.ctx.rotate(rotate);
+                
+                // Outer ring
+                this.ctx.strokeStyle = '#ff6b6b';
+                this.ctx.lineWidth = 3;
+                this.ctx.beginPath();
+                this.ctx.arc(0, 0, this.cellSize * 0.35, 0, Math.PI * 2);
+                this.ctx.stroke();
+                
+                // Inner ring
+                this.ctx.strokeStyle = '#fff';
+                this.ctx.lineWidth = 2;
+                this.ctx.beginPath();
+                this.ctx.arc(0, 0, this.cellSize * 0.2, 0, Math.PI * 2);
+                this.ctx.stroke();
+                
+                // Center dot
+                this.ctx.fillStyle = '#ff6b6b';
+                this.ctx.beginPath();
+                this.ctx.arc(0, 0, 4, 0, Math.PI * 2);
+                this.ctx.fill();
+                
+                // Target symbol
+                this.ctx.font = '16px Arial';
+                this.ctx.fillStyle = '#fff';
+                this.ctx.textAlign = 'center';
+                this.ctx.fillText('🎯', 0, 5);
+                
+                this.ctx.restore();
+                
+                // Draw drone with advanced graphics
+                this.drawAdvancedDrone();
+                
+                // Draw points popups
+                this.drawPointsPopups();
+                
+                // Draw wind effect if active
+                if (this.windEffect) {
+                    this.drawWindEffect();
+                }
+            }
+            
+            drawAdvancedDrone() {
+                const droneSize = this.cellSize * 0.4;
+                const centerX = this.droneX * this.cellSize + this.cellSize/2;
+                const centerY = this.droneY * this.cellSize + this.cellSize/2;
+                
+                // Drone shadow
+                this.ctx.fillStyle = 'rgba(0,0,0,0.3)';
+                this.ctx.beginPath();
+                this.ctx.arc(centerX + 2, centerY + 2, droneSize, 0, Math.PI * 2);
+                this.ctx.fill();
+                
+                // Drone body gradient
+                const gradient = this.ctx.createRadialGradient(
+                    centerX - droneSize/3, centerY - droneSize/3, 0,
+                    centerX, centerY, droneSize
+                );
+                gradient.addColorStop(0, '#6ee7e0');
+                gradient.addColorStop(1, '#4ecdc4');
+                this.ctx.fillStyle = gradient;
+                this.ctx.beginPath();
+                this.ctx.arc(centerX, centerY, droneSize, 0, Math.PI * 2);
+                this.ctx.fill();
+                
+                // Drone outline
+                this.ctx.strokeStyle = '#2c9e99';
+                this.ctx.lineWidth = 2;
+                this.ctx.beginPath();
+                this.ctx.arc(centerX, centerY, droneSize, 0, Math.PI * 2);
+                this.ctx.stroke();
+                
+                // Propellers with blur effect
+                this.ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+                this.ctx.lineWidth = 1;
+                const propTime = Date.now() * 0.02;
+                const propPositions = [
+                    {x: -droneSize * 0.8, y: -droneSize * 0.8},
+                    {x: droneSize * 0.8, y: -droneSize * 0.8},
+                    {x: droneSize * 0.8, y: droneSize * 0.8},
+                    {x: -droneSize * 0.8, y: droneSize * 0.8}
+                ];
+                
+                for (let i = 0; i < 4; i++) {
+                    const pos = propPositions[i];
+                    this.ctx.save();
+                    this.ctx.translate(centerX + pos.x, centerY + pos.y);
+                    
+                    // Spinning propeller blur
+                    for (let j = 0; j < 8; j++) {
+                        const angle = (propTime * 2 + j * Math.PI/4) % (Math.PI * 2);
+                        this.ctx.rotate(Math.PI/4);
+                        this.ctx.globalAlpha = 0.3;
+                        this.ctx.beginPath();
+                        this.ctx.moveTo(-8, 0);
+                        this.ctx.lineTo(8, 0);
+                        this.ctx.stroke();
+                    }
+                    this.ctx.restore();
+                }
+                this.ctx.globalAlpha = 1;
+                
+                // Drone center light
+                this.ctx.fillStyle = '#fff';
+                this.ctx.beginPath();
+                this.ctx.arc(centerX, centerY, 3, 0, Math.PI * 2);
+                this.ctx.fill();
+            }
+            
+            drawQValues() {
+                for (let x = 1; x < this.gridSize - 1; x++) {
+                    for (let y = 1; y < this.gridSize - 1; y++) {
+                        if (this.obstacles.has(`${x},${y}`)) continue;
+                        
+                        const state = this.getStateForPosition(x, y);
+                        const actions = this.getActions();
+                        let maxQ = -Infinity;
+                        
+                        for (let action of actions) {
+                            const q = this.getQValue(state, action.name);
+                            maxQ = Math.max(maxQ, q);
+                        }
+                        
+                        if (maxQ > 0) {
+                            const intensity = Math.min(maxQ / 50, 1);
+                            this.ctx.fillStyle = `rgba(0, 255, 0, ${intensity * 0.3})`;
+                            this.ctx.fillRect(x * this.cellSize, y * this.cellSize, this.cellSize, this.cellSize);
+                        } else if (maxQ < 0) {
+                            const intensity = Math.min(Math.abs(maxQ) / 50, 1);
+                            this.ctx.fillStyle = `rgba(255, 0, 255, ${intensity * 0.3})`;
+                            this.ctx.fillRect(x * this.cellSize, y * this.cellSize, this.cellSize, this.cellSize);
+                        }
+                    }
+                }
+            }
+            
+            getStateForPosition(x, y) {
+                const distX = this.targetX - x;
+                const distY = this.targetY - y;
+                const distance = Math.abs(distX) + Math.abs(distY);
+                
+                const directions = [
+                    {dx: 0, dy: -1}, {dx: 1, dy: -1}, {dx: 1, dy: 0}, {dx: 1, dy: 1},
+                    {dx: 0, dy: 1}, {dx: -1, dy: 1}, {dx: -1, dy: 0}, {dx: -1, dy: -1}
+                ];
+                
+                const obstacles = directions.map(dir => 
+                    this.obstacles.has(`${x + dir.dx},${y + dir.dy}`) ? '1' : '0'
+                ).join('');
+                
+                return `${Math.sign(distX)},${Math.sign(distY)},${Math.min(distance, 10)},${obstacles}`;
+            }
+            
+            drawPointsPopups() {
+                for (let i = this.pointsPopups.length - 1; i >= 0; i--) {
+                    const popup = this.pointsPopups[i];
+                    const alpha = popup.life / popup.maxLife;
+                    
+                    // Animate popup movement
+                    popup.y -= 1;
+                    popup.life--;
+                    
+                    if (popup.life <= 0) {
+                        this.pointsPopups.splice(i, 1);
+                        continue;
+                    }
+                    
+                    // Draw popup
+                    this.ctx.save();
+                    this.ctx.globalAlpha = alpha;
+                    
+                    const color = popup.points > 0 ? '#4ecdc4' : popup.points < -10 ? '#ff6b6b' : '#ffa726';
+                    this.ctx.fillStyle = color;
+                    this.ctx.strokeStyle = '#fff';
+                    this.ctx.lineWidth = 1;
+                    this.ctx.font = 'bold 14px Arial';
+                    this.ctx.textAlign = 'center';
+                    
+                    const text = popup.points > 0 ? `+${popup.points}` : `${popup.points}`;
+                    const textWidth = this.ctx.measureText(text).width;
+                    
+                    // Background
+                    this.ctx.fillStyle = 'rgba(0,0,0,0.7)';
+                    this.ctx.fillRect(popup.x - textWidth/2 - 4, popup.y - 8, textWidth + 8, 16);
+                    
+                    // Text
+                    this.ctx.fillStyle = color;
+                    this.ctx.fillText(text, popup.x, popup.y + 4);
+                    
+                    this.ctx.restore();
+                }
+            }
+            
+            drawWindEffect() {
+                // Draw wind particles
+                this.ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+                this.ctx.lineWidth = 1;
+                
+                for (let i = 0; i < 20; i++) {
+                    const x = (this.frameCount * 2 + i * 40) % this.canvas.width;
+                    const y = (this.frameCount + i * 30) % this.canvas.height;
+                    
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(x, y);
+                    this.ctx.lineTo(x + this.windDirection.x * 10, y + this.windDirection.y * 10);
+                    this.ctx.stroke();
+                }
+                
+                // Wind direction indicator
+                this.ctx.fillStyle = 'rgba(255,255,255,0.8)';
+                this.ctx.font = '12px Arial';
+                this.ctx.fillText(`Wind: ⬇️`, 10, 25);
+            }
+            
+            updateUI() {
+                document.getElementById('episode').textContent = this.episode;
+                document.getElementById('successRate').textContent = 
+                    this.episode > 0 ? Math.round((this.successes / this.episode) * 100) + '%' : '0%';
+                document.getElementById('currentSteps').textContent = this.currentSteps;
+                document.getElementById('bestSteps').textContent = 
+                    this.bestSteps === Infinity ? '∞' : this.bestSteps;
+                document.getElementById('avgReward').textContent = 
+                    this.episode > 0 ? Math.round(this.totalReward / this.episode) : '0';
+                document.getElementById('explorationRate').textContent = 
+                    Math.round(this.explorationRate * 100) + '%';
+                
+                // Current reward with color coding
+                const rewardDisplay = document.getElementById('currentRewardDisplay');
+                const rewardValue = document.getElementById('currentReward');
+                rewardValue.textContent = this.episodeReward;
+                
+                rewardDisplay.className = 'reward-display ';
+                if (this.episodeReward > 0) {
+                    rewardDisplay.className += 'reward-positive';
+                } else if (this.episodeReward < -10) {
+                    rewardDisplay.className += 'reward-negative';
+                } else {
+                    rewardDisplay.className += 'reward-neutral';
+                }
+                
+                // Learning progress
+                const progress = Math.min(100, (this.episode / 100) * 100);
+                document.getElementById('progressBar').style.width = progress + '%';
+                
+                // Strategy description
+                let strategy = 'Random Exploration';
+                const exploreRate = this.explorationRate;
+                if (exploreRate < 0.1) strategy = 'Pure Exploitation';
+                else if (exploreRate < 0.3) strategy = 'Mostly Exploitation';
+                else if (exploreRate < 0.7) strategy = 'Balanced Explore/Exploit';
+                else if (exploreRate < 0.9) strategy = 'Mostly Exploration';
+                
+                document.getElementById('strategyText').textContent = strategy;
+                
+                // Status updates
+                if (this.isRunning) {
+                    const successRate = this.episode > 0 ? (this.successes / this.episode) : 0;
+                    if (successRate > 0.8) {
+                        document.getElementById('statusText').innerHTML = '<strong>Status:</strong> 🎉 Excellent performance! The drone has mastered the environment.';
+                    } else if (successRate > 0.5) {
+                        document.getElementById('statusText').innerHTML = '<strong>Status:</strong> 🧠 Good learning progress! Success rate is improving steadily.';
+                    } else if (this.episode > 10) {
+                        document.getElementById('statusText').innerHTML = '<strong>Status:</strong> 📈 Learning in progress... The drone is adapting its strategy.';
+                    } else {
+                        document.getElementById('statusText').innerHTML = '<strong>Status:</strong> 🔍 Early exploration phase. The drone is discovering the environment.';
+                    }
+                }
+            }
+            
+            animate(currentTime) {
+                const frameDelay = 120 - (this.speed * 10);
+                
+                if (currentTime - this.lastTime >= frameDelay) {
+                    this.step();
+                    this.draw();
+                    this.lastTime = currentTime;
+                }
+                
+                if (this.isRunning) {
+                    requestAnimationFrame((time) => this.animate(time));
+                }
+            }
+            
+            start() {
+                this.isRunning = true;
+                document.getElementById('startBtn').disabled = true;
+                document.getElementById('startBtn').classList.add('running');
+                document.getElementById('pauseBtn').disabled = false;
+                requestAnimationFrame((time) => this.animate(time));
+            }
+            
+            pause() {
+                this.isRunning = false;
+                document.getElementById('startBtn').disabled = false;
+                document.getElementById('startBtn').classList.remove('running');
+                document.getElementById('pauseBtn').disabled = true;
+            }
+            
+            reset() {
+                this.pause();
+                this.initializeEnvironment();
+                this.qTable.clear();
+                this.qTable2.clear();
+                this.valueTable.clear();
+                this.policyTable.clear();
+                this.episode = 0;
+                this.successes = 0;
+                this.bestSteps = Infinity;
+                this.totalReward = 0;
+                this.rewardHistory = [];
+                this.explorationRate = 1.0;
+                this.frameCount = 0;
+                this.updateUI();
+                this.draw();
+                document.getElementById('statusText').innerHTML = '<strong>Status:</strong> Environment reset! Ready for new training session.';
+            }
+            
+            addRandomObstacle() {
+                let x, y;
+                let attempts = 0;
+                do {
+                    x = Math.floor(Math.random() * (this.gridSize - 4)) + 2;
+                    y = Math.floor(Math.random() * (this.gridSize - 4)) + 2;
+                    attempts++;
+                } while ((this.obstacles.has(`${x},${y}`) ||
+                         (x === this.droneX && y === this.droneY) ||
+                         (x === this.targetX && y === this.targetY) ||
+                         this.isNearStartOrTarget(x, y)) && attempts < 100);
+                
+                if (attempts < 100) {
+                    this.obstacles.add(`${x},${y}`);
+                    this.draw();
+                }
+            }
+            
+            moveTarget() {
+                let newX, newY;
+                let attempts = 0;
+                do {
+                    newX = Math.floor(Math.random() * (this.gridSize - 4)) + 2;
+                    newY = Math.floor(Math.random() * (this.gridSize - 4)) + 2;
+                    attempts++;
+                } while ((this.obstacles.has(`${newX},${newY}`) ||
+                         (newX === this.droneX && newY === this.droneY)) && attempts < 100);
+                
+                if (attempts < 100) {
+                    this.targetX = newX;
+                    this.targetY = newY;
+                    this.draw();
+                }
+            }
+            
+            setupEventListeners() {
+                document.getElementById('startBtn').addEventListener('click', () => this.start());
+                document.getElementById('pauseBtn').addEventListener('click', () => this.pause());
+                document.getElementById('resetBtn').addEventListener('click', () => this.reset());
+                document.getElementById('addObstacleBtn').addEventListener('click', () => this.addRandomObstacle());
+                document.getElementById('moveTargetBtn').addEventListener('click', () => this.moveTarget());
+                
+                document.getElementById('algorithmSelect').addEventListener('change', (e) => {
+                    this.algorithm = e.target.value;
+                    document.getElementById('statusText').innerHTML = `<strong>Status:</strong> Switched to ${e.target.selectedOptions[0].text}`;
+                });
+                
+                document.getElementById('learningRate').addEventListener('input', (e) => {
+                    this.learningRate = parseFloat(e.target.value);
+                    document.getElementById('lrValue').textContent = this.learningRate;
+                });
+                
+                document.getElementById('discountFactor').addEventListener('input', (e) => {
+                    this.discountFactor = parseFloat(e.target.value);
+                    document.getElementById('discountValue').textContent = this.discountFactor;
+                });
+                
+                document.getElementById('speedSlider').addEventListener('input', (e) => {
+                    this.speed = parseInt(e.target.value);
+                    document.getElementById('speedValue').textContent = this.speed;
+                });
+                
+                // Canvas click handling
+                this.canvas.addEventListener('click', (e) => {
+                    const rect = this.canvas.getBoundingClientRect();
+                    const x = Math.floor((e.clientX - rect.left) / this.cellSize);
+                    const y = Math.floor((e.clientY - rect.top) / this.cellSize);
+                    
+                    if (x > 0 && x < this.gridSize-1 && y > 0 && y < this.gridSize-1 &&
+                        !(x === this.droneX && y === this.droneY) &&
+                        !(x === this.targetX && y === this.targetY)) {
+                        
+                        const key = `${x},${y}`;
+                        if (this.obstacles.has(key)) {
+                            this.obstacles.delete(key);
+                        } else {
+                            this.obstacles.add(key);
+                        }
+                        this.draw();
+                    }
+                });
+            }
+        }
+        
+        // Initialize simulation
+        const drone = new AdvancedDroneRL();
+        
+        // Add missing update methods for remaining algorithms
+        AdvancedDroneRL.prototype.updateExpectedSARSA = function(state, action, reward, nextState, done) {
+            const currentQ = this.getQValue(state, action.name);
+            let targetQ = reward;
+            
+            if (!done) {
+                const actions = this.getActions();
+                let expectedQ = 0;
+                let maxQ = -Infinity;
+                
+                // Find max Q for greedy action probability
+                for (let nextAction of actions) {
+                    const nextQ = this.getQValue(nextState, nextAction.name);
+                    maxQ = Math.max(maxQ, nextQ);
+                }
+                
+                // Calculate expected value
+                for (let nextAction of actions) {
+                    const nextQ = this.getQValue(nextState, nextAction.name);
+                    const isGreedy = nextQ === maxQ;
+                    const prob = this.explorationRate / actions.length + 
+                               (1 - this.explorationRate) * (isGreedy ? 1 : 0);
+                    expectedQ += prob * nextQ;
+                }
+                
+                targetQ = reward + this.discountFactor * expectedQ;
+            }
+            
+            const newQ = currentQ + this.learningRate * (targetQ - currentQ);
+            this.setQValue(state, action.name, newQ);
+        };
+        
+        AdvancedDroneRL.prototype.updateMonteCarlo = function(state, action, reward, nextState, done) {
+            // Store episode data for batch update
+            if (!this.episodeData) this.episodeData = [];
+            this.episodeData.push({state, action: action.name, reward});
+            
+            if (done) {
+                // Update all state-action pairs from this episode
+                let G = 0;
+                for (let i = this.episodeData.length - 1; i >= 0; i--) {
+                    const {state: s, action: a, reward: r} = this.episodeData[i];
+                    G = this.discountFactor * G + r;
+                    
+                    const currentQ = this.getQValue(s, a);
+                    const newQ = currentQ + this.learningRate * (G - currentQ);
+                    this.setQValue(s, a, newQ);
+                }
+                this.episodeData = [];
+            }
+        };
+        
+        // Enhanced step function with algorithm routing
+        AdvancedDroneRL.prototype.stepWithAlgorithm = function() {
+            if (!this.isRunning) return;
+            
+            this.frameCount++;
+            this.updateMovingTarget();
+            
+            const state = this.getState();
+            const action = this.selectAction(state);
+            const result = this.executeAction(action);
+            
+            // Route to appropriate update function
+            switch (this.algorithm) {
+                case 'qlearning':
+                    this.updateQLearning(state, action, result.reward, result.newState, result.done);
+                    break;
+                case 'sarsa':
+                    this.updateSARSA(state, action, result.reward, result.newState, result.done);
+                    break;
+                case 'doubleq':
+                    this.updateDoubleQLearning(state, action, result.reward, result.newState, result.done);
+                    break;
+                case 'expectedsarsa':
+                    this.updateExpectedSARSA(state, action, result.reward, result.newState, result.done);
+                    break;
+                case 'montecarlo':
+                    this.updateMonteCarlo(state, action, result.reward, result.newState, result.done);
+                    break;
+                case 'actorcritic':
+                    this.updateActorCritic(state, action, result.reward, result.newState, result.done);
+                    break;
+            }
+            
+            if (result.done) {
+                this.episode++;
+                this.totalReward += this.episodeReward;
+                this.rewardHistory.push(this.episodeReward);
+                
+                if (this.droneX === this.targetX && this.droneY === this.targetY) {
+                    this.bestSteps = Math.min(this.bestSteps, this.currentSteps);
+                }
+                
+                // Decay exploration
+                this.explorationRate = Math.max(
+                    this.minExploration,
+                    this.explorationRate * this.explorationDecay
+                );
+                
+                // Reset episode
+                setTimeout(() => this.resetEpisode(), 500);
+            }
+            
+            this.updateUI();
+        };
+        
+        // Override the step method
+        AdvancedDroneRL.prototype.step = AdvancedDroneRL.prototype.stepWithAlgorithm;
+        
+        // Expose methods for buttons
+        window.drone = drone;
+    </script>
+</body>
+</html>
